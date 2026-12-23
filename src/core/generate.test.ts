@@ -103,6 +103,27 @@ describe("coherent values", () => {
     }
   });
 
+  test("a product keeps a plausible category and price", () => {
+    const expected: Record<string, [string, number, number]> = {
+      Headset: ["Computing", 20, 200],
+      Keyboard: ["Computing", 15, 150],
+      Diary: ["Office", 5, 40],
+      "Standing desk": ["Furniture", 250, 900],
+    };
+    for (const seed of [1, 2, 3]) {
+      const seen = records(generate({ ...base, seed }), "Products").filter((row) => {
+        const name = String(row.ProductName).replace(/ \S+$/, "");
+        const [category, low, high] = expected[name] ?? [];
+        if (!category) return false;
+        expect(row.Category).toBe(category);
+        expect(Number(row.UnitPrice)).toBeGreaterThanOrEqual(low ?? 0);
+        expect(Number(row.UnitPrice)).toBeLessThanOrEqual(high ?? 0);
+        return true;
+      });
+      expect(seen.length).toBeGreaterThan(8);
+    }
+  });
+
   test("an invoice is paid once, in full, after its date", () => {
     const dataset = generate({ ...base, domain: domain("finance") });
     const invoices = new Map(records(dataset, "Invoices").map((row) => [row.InvoiceId, row]));

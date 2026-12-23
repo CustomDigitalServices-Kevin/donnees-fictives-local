@@ -2,13 +2,33 @@ import { column, type Context, type Domain, type Row } from "../model";
 import { company, currency, person, phone, place, profiles } from "../people";
 import { anyDay, cents, groupBy, money, say, series, share, text, words, read } from "./tools";
 
-const products = words(
-  "Agenda=Diary|Bouteille isotherme=Insulated bottle|Bureau réglable=Standing desk|Carnet=Notebook|Casque audio=Headset|Chaise de bureau=Office chair|Clavier=Keyboard|Écran 27 pouces=27-inch monitor|Lampe de bureau=Desk lamp|Sac à dos=Backpack|Souris=Mouse|Station d'accueil=Docking station|Stylo=Pen|Support mural=Wall mount|Tableau blanc=Whiteboard|Tapis de souris=Mouse pad",
-);
+const categories = {
+  office: { fr: "Bureau", en: "Office" },
+  computing: { fr: "Informatique", en: "Computing" },
+  furniture: { fr: "Mobilier", en: "Furniture" },
+  accessories: { fr: "Accessoires", en: "Accessories" },
+};
+
+/** French and English names, category, lowest and highest price. */
+const products: readonly [string, string, keyof typeof categories, number, number][] = [
+  ["Agenda", "Diary", "office", 8, 35],
+  ["Bouteille isotherme", "Insulated bottle", "accessories", 12, 45],
+  ["Bureau réglable", "Standing desk", "furniture", 290, 850],
+  ["Carnet", "Notebook", "office", 3, 20],
+  ["Casque audio", "Headset", "computing", 25, 190],
+  ["Chaise de bureau", "Office chair", "furniture", 90, 450],
+  ["Clavier", "Keyboard", "computing", 18, 140],
+  ["Écran 27 pouces", "27-inch monitor", "computing", 150, 600],
+  ["Lampe de bureau", "Desk lamp", "furniture", 18, 95],
+  ["Sac à dos", "Backpack", "accessories", 30, 120],
+  ["Souris", "Mouse", "computing", 10, 90],
+  ["Station d'accueil", "Docking station", "computing", 70, 280],
+  ["Stylo", "Pen", "office", 2, 15],
+  ["Support mural", "Wall mount", "accessories", 25, 130],
+  ["Tableau blanc", "Whiteboard", "office", 35, 220],
+  ["Tapis de souris", "Mouse pad", "accessories", 5, 25],
+];
 const ranges = words("Essentiel=Basic|Confort=Comfort|Pro=Pro|Compact=Compact|Plus=Plus");
-const categories = words(
-  "Bureau=Office|Informatique=Computing|Mobilier=Furniture|Accessoires=Accessories",
-);
 const statuses = words(
   "Livrée=Delivered|Expédiée=Shipped|En préparation=Processing|Annulée=Cancelled",
 );
@@ -87,12 +107,15 @@ export const commerce: Domain = {
       ],
       build: (context, count) =>
         series(count, (number) => {
+          const product = products[(number - 1) % products.length];
+          if (!product) throw Error("No product");
+          const [fr, en, category, low, high] = product;
           const range = text(ranges, Math.floor((number - 1) / products.length), context.language);
           return {
             ProductId: number,
-            ProductName: `${text(products, number - 1, context.language)} ${range}`,
-            Category: say(context, categories),
-            UnitPrice: money(context.random, 4, 450),
+            ProductName: `${{ fr, en }[context.language]} ${range}`,
+            Category: categories[category][context.language],
+            UnitPrice: money(context.random, low, high),
           };
         }),
     },
