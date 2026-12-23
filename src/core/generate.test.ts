@@ -132,6 +132,22 @@ describe("coherent values", () => {
     expect(new Set(items.map((row) => row.ItemName)).size).toBe(200);
   });
 
+  test("an employee is never absent twice on the same day", () => {
+    for (const seed of [1, 2, 3]) {
+      const days = new Set<string>();
+      let total = 0;
+      for (const row of records(generate({ ...base, seed, domain: domain("hr") }), "Leaves")) {
+        const start = Date.parse(String(row.StartDate)) / 86_400_000;
+        const end = Date.parse(String(row.EndDate)) / 86_400_000;
+        expect(end - start + 1).toBe(row.CalendarDays);
+        for (let day = start; day <= end; day++)
+          days.add(`${String(row.EmployeeId)}/${String(day)}`);
+        total += Number(row.CalendarDays);
+      }
+      expect(days.size).toBe(total);
+    }
+  });
+
   test("an invoice is paid once, in full, after its date", () => {
     const dataset = generate({ ...base, domain: domain("finance") });
     const invoices = new Map(records(dataset, "Invoices").map((row) => [row.InvoiceId, row]));

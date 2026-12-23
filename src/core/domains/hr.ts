@@ -1,7 +1,7 @@
 import { addDays, dayOfYear } from "../date";
 import { column, type Context, type Domain } from "../model";
 import { person, phone, place } from "../people";
-import { anyDay, say, series, text, words, read } from "./tools";
+import { say, series, text, words, read } from "./tools";
 
 const departments = words(
   "Direction=Management|Finance=Finance|Ressources humaines=Human resources|Informatique=IT|Ventes=Sales|Marketing=Marketing|Production=Operations|Support client=Customer support",
@@ -32,6 +32,39 @@ function buildEmployees(context: Context, count: number) {
       ContractType: lead ? text(contracts, 0, language) : say(context, contracts),
       HireDate: dayOfYear(year - random.int(1, 15), random.int(0, 364)),
       AnnualSalary: (lead ? random.int(55, 95) : random.int(24, 58)) * 1000,
+    };
+  });
+}
+
+/** Draw again when the employee is already away: only a full calendar can still overlap. */
+function buildLeaves(context: Context, count: number) {
+  const { random, rows, year } = context;
+  const taken = new Set<string>();
+  const draw = () => {
+    const employee = read(random.pick(rows("Employees")), "EmployeeId");
+    const first = random.int(0, 340);
+    const days = random.int(1, 14);
+    const keys = Array.from(
+      { length: days },
+      (_, day) => `${String(employee)}/${String(first + day)}`,
+    );
+    return { employee, first, days, keys };
+  };
+  return series(count, (number) => {
+    let leave = draw();
+    for (let tries = 0; tries < 50 && leave.keys.some((key) => taken.has(key)); tries++) {
+      leave = draw();
+    }
+    for (const key of leave.keys) taken.add(key);
+    const start = dayOfYear(year, leave.first);
+    return {
+      LeaveId: number,
+      EmployeeId: leave.employee,
+      LeaveType: say(context, leaves),
+      StartDate: start,
+      EndDate: addDays(start, leave.days - 1),
+      CalendarDays: leave.days,
+      Approved: random.chance(0.9),
     };
   });
 }
@@ -93,20 +126,7 @@ export const hr: Domain = {
         column("CalendarDays", "JoursCalendaires", "integer"),
         column("Approved", "Approuvee", "boolean"),
       ],
-      build: (context, count) =>
-        series(count, (number) => {
-          const start = anyDay(context, 340);
-          const days = context.random.int(1, 14);
-          return {
-            LeaveId: number,
-            EmployeeId: read(context.random.pick(context.rows("Employees")), "EmployeeId"),
-            LeaveType: say(context, leaves),
-            StartDate: start,
-            EndDate: addDays(start, days - 1),
-            CalendarDays: days,
-            Approved: context.random.chance(0.9),
-          };
-        }),
+      build: buildLeaves,
     },
   ],
 };
