@@ -124,6 +124,14 @@ describe("coherent values", () => {
     }
   });
 
+  test("products and items keep distinct names at any volume", () => {
+    const counts = { Products: 200, Items: 200 };
+    const products = records(generate({ ...base, counts }), "Products");
+    expect(new Set(products.map((row) => row.ProductName)).size).toBe(200);
+    const items = records(generate({ ...base, domain: domain("logistics"), counts }), "Items");
+    expect(new Set(items.map((row) => row.ItemName)).size).toBe(200);
+  });
+
   test("an invoice is paid once, in full, after its date", () => {
     const dataset = generate({ ...base, domain: domain("finance") });
     const invoices = new Map(records(dataset, "Invoices").map((row) => [row.InvoiceId, row]));

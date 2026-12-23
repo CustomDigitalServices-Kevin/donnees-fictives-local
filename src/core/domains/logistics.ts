@@ -1,6 +1,6 @@
 import { column, type Context, type Domain } from "../model";
 import { place } from "../people";
-import { anyDay, say, series, text, words, read } from "./tools";
+import { anyDay, numbered, say, series, text, words, read } from "./tools";
 
 const items = words(
   "Carton simple=Single-wall box|Carton double=Double-wall box|Palette bois=Wooden pallet|Film étirable=Stretch film|Ruban adhésif=Packing tape|Étiquette=Label|Bac plastique=Plastic crate|Gants=Gloves|Sangle=Strap|Papier bulle=Bubble wrap",
@@ -74,7 +74,11 @@ export const logistics: Domain = {
             ItemId: number,
             // Leading zeros on purpose: a classic trap when a file is opened in Excel.
             ItemCode: String(number * 37).padStart(6, "0"),
-            ItemName: `${text(items, number - 1, context.language)}, ${size}`,
+            ItemName: numbered(
+              `${text(items, number - 1, context.language)}, ${size}`,
+              number,
+              items.length * sizes.length,
+            ),
             Category: say(context, categories),
             WeightKg: context.random.int(5, 2500) / 100,
           };

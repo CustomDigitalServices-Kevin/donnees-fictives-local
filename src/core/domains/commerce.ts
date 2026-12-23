@@ -1,6 +1,18 @@
 import { column, type Context, type Domain, type Row } from "../model";
 import { company, currency, person, phone, place, profiles } from "../people";
-import { anyDay, cents, groupBy, money, say, series, share, text, words, read } from "./tools";
+import {
+  anyDay,
+  cents,
+  groupBy,
+  money,
+  numbered,
+  say,
+  series,
+  share,
+  text,
+  words,
+  read,
+} from "./tools";
 
 const categories = {
   office: { fr: "Bureau", en: "Office" },
@@ -113,7 +125,11 @@ export const commerce: Domain = {
           const range = text(ranges, Math.floor((number - 1) / products.length), context.language);
           return {
             ProductId: number,
-            ProductName: `${{ fr, en }[context.language]} ${range}`,
+            ProductName: numbered(
+              `${{ fr, en }[context.language]} ${range}`,
+              number,
+              products.length * ranges.length,
+            ),
             Category: categories[category][context.language],
             UnitPrice: money(context.random, low, high),
           };

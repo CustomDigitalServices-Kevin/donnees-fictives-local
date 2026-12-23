@@ -22,6 +22,12 @@ export function text(list: readonly Text[], index: number, language: Language) {
   return list[index % list.length]?.[language] ?? "";
 }
 
+/** Number the names of a list that starts again, so that they stay distinct. */
+export function numbered(name: string, number: number, different: number) {
+  const round = Math.ceil(number / different);
+  return round > 1 ? `${name} ${String(round)}` : name;
+}
+
 export function anyDay({ random, year }: Context, last = 364) {
   return dayOfYear(year, random.int(0, last));
 }
