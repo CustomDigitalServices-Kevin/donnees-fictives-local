@@ -33,7 +33,7 @@ if (!table) throw Error("No table");
 
 test("writes CSV the way each language opens it in Excel", () => {
   expect(toCsv(table, "fr")).toBe(
-    '\uFEFFId;Texte;Montant;Jour;Actif\r\n1;"L\'été ; ""vrai"", oui";1234,50;2028-02-29;true\r\n2;;;;false\r\n',
+    '\uFEFFId;Texte;Montant;Jour;Actif\r\n1;"L\'été ; ""vrai"", oui";1234,50;2028-02-29;VRAI\r\n2;;;;FAUX\r\n',
   );
   expect(toCsv(table, "en")).toContain('1,"L\'été ; ""vrai"", oui",1234.50,2028-02-29,true');
 });

@@ -1,6 +1,6 @@
 import type { Cell, ColumnType, Dataset, Table } from "../model";
 
-/** Semicolon and decimal comma in French, comma and decimal point in English, as Excel expects. */
+/** Semicolon, decimal comma, VRAI and FAUX in French, comma and decimal point in English, as Excel expects. */
 export function toCsv(table: Table, language: Dataset["language"]) {
   const separator = language === "fr" ? ";" : ",";
   const cell = (value: Cell, type: ColumnType) => {
@@ -9,6 +9,7 @@ export function toCsv(table: Table, language: Dataset["language"]) {
       const text = value.toFixed(2);
       return language === "fr" ? text.replace(".", ",") : text;
     }
+    if (typeof value === "boolean" && language === "fr") return value ? "VRAI" : "FAUX";
     const text = String(value);
     return /[";,\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
   };
