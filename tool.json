@@ -1,0 +1,9 @@
+{
+  "slug": "donnees-fictives",
+  "repo": "donnees-fictives-local",
+  "port": 4187,
+  "name": {
+    "fr": "Générateur de données fictives",
+    "en": "Fake data generator"
+  }
+}
