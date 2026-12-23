@@ -1,12 +1,26 @@
 import { column, type Context, type Domain } from "../model";
 import { place } from "../people";
-import { anyDay, numbered, say, series, text, words, read } from "./tools";
+import { anyDay, numbered, series, text, words, read } from "./tools";
 
-const items = words(
-  "Carton simple=Single-wall box|Carton double=Double-wall box|Palette bois=Wooden pallet|Film étirable=Stretch film|Ruban adhésif=Packing tape|Étiquette=Label|Bac plastique=Plastic crate|Gants=Gloves|Sangle=Strap|Papier bulle=Bubble wrap",
-);
+/** French, English, category, then lowest and highest weight in hundredths of a kilogram. */
+const items = [
+  ["Carton simple", "Single-wall box", "packaging", 10, 150],
+  ["Carton double", "Double-wall box", "packaging", 30, 300],
+  ["Palette bois", "Wooden pallet", "handling", 800, 2500],
+  ["Film étirable", "Stretch film", "packaging", 150, 1600],
+  ["Ruban adhésif", "Packing tape", "packaging", 10, 80],
+  ["Étiquette", "Label", "packaging", 5, 100],
+  ["Bac plastique", "Plastic crate", "handling", 50, 400],
+  ["Gants", "Gloves", "safety", 5, 50],
+  ["Sangle", "Strap", "handling", 20, 300],
+  ["Papier bulle", "Bubble wrap", "packaging", 50, 800],
+] as const;
 const sizes = words("petit format=small|format moyen=medium|grand format=large");
-const categories = words("Emballage=Packaging|Manutention=Handling|Protection=Safety");
+const categories = {
+  packaging: { fr: "Emballage", en: "Packaging" },
+  handling: { fr: "Manutention", en: "Handling" },
+  safety: { fr: "Protection", en: "Safety" },
+};
 const directions = { in: { fr: "Entrée", en: "In" }, out: { fr: "Sortie", en: "Out" } };
 
 /** Movements follow the calendar, and a stock never goes below zero. */
@@ -69,18 +83,21 @@ export const logistics: Domain = {
       ],
       build: (context, count) =>
         series(count, (number) => {
+          const item = items[(number - 1) % items.length];
+          if (!item) throw Error("No item");
+          const [fr, en, category, light, heavy] = item;
           const size = text(sizes, Math.floor((number - 1) / items.length), context.language);
           return {
             ItemId: number,
             // Leading zeros on purpose: a classic trap when a file is opened in Excel.
             ItemCode: String(number * 37).padStart(6, "0"),
             ItemName: numbered(
-              `${text(items, number - 1, context.language)}, ${size}`,
+              `${{ fr, en }[context.language]}, ${size}`,
               number,
               items.length * sizes.length,
             ),
-            Category: say(context, categories),
-            WeightKg: context.random.int(5, 2500) / 100,
+            Category: categories[category][context.language],
+            WeightKg: context.random.int(light, heavy) / 100,
           };
         }),
     },

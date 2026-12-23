@@ -124,6 +124,26 @@ describe("coherent values", () => {
     }
   });
 
+  test("a warehouse item keeps a plausible category and weight", () => {
+    const expected: Record<string, [string, number, number]> = {
+      "Wooden pallet": ["Handling", 8, 25],
+      Gloves: ["Safety", 0.05, 0.5],
+      Label: ["Packaging", 0.05, 1],
+    };
+    for (const seed of [1, 2, 3]) {
+      const items = records(generate({ ...base, domain: domain("logistics"), seed }), "Items");
+      for (const [name, [category, low, high]] of Object.entries(expected)) {
+        const rows = items.filter((row) => String(row.ItemName).startsWith(name + ","));
+        expect(rows).toHaveLength(3);
+        for (const row of rows) {
+          expect(row.Category).toBe(category);
+          expect(Number(row.WeightKg)).toBeGreaterThanOrEqual(low);
+          expect(Number(row.WeightKg)).toBeLessThanOrEqual(high);
+        }
+      }
+    }
+  });
+
   test("products and items keep distinct names at any volume", () => {
     const counts = { Products: 200, Items: 200 };
     const products = records(generate({ ...base, counts }), "Products");
