@@ -22,3 +22,23 @@ export async function accessible(page: Page) {
     [],
   );
 }
+
+/** Only Chromium lets a test read the clipboard: elsewhere, written text is kept in the page. */
+export async function watchClipboard(page: Page) {
+  if (page.context().browser()?.browserType().name() === "chromium") {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    return;
+  }
+  await page.addInitScript(() => {
+    let text = "";
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: (value: string) => {
+          text = value;
+          return Promise.resolve();
+        },
+        readText: () => Promise.resolve(text),
+      },
+    });
+  });
+}

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import * as XLSX from "xlsx";
-import { accessible, fits, openApp } from "./helpers";
+import { accessible, fits, openApp, watchClipboard } from "./helpers";
 
 async function download(page: Page, index = 0) {
   const [file] = await Promise.all([
@@ -37,8 +37,8 @@ for (const language of ["fr", "en"] as const) {
   });
 }
 
-test("shows the six domains and exports every other format", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("shows the six domains and exports every other format", async ({ page }) => {
+  await watchClipboard(page);
   await openApp(page);
   for (const domain of ["commerce", "hr", "finance", "support", "logistics", "training"]) {
     await page.getByTestId("domain").selectOption(domain);
