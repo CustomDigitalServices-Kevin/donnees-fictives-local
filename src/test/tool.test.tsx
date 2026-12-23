@@ -30,3 +30,19 @@ test("keeps the format and the table shown while a number is typed again", async
   expect(screen.getByTestId("dialect-standard").getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByTestId("show-Orders").getAttribute("aria-pressed")).toBe("true");
 });
+
+test("warns when the Power Apps formula is long enough to slow the Studio", async () => {
+  await userEvent.selectOptions(screen.getByTestId("format"), "powerapps");
+  expect(screen.getByTestId("long-formula").textContent).toContain("256 000");
+  expect(screen.getByTestId("long-formula").querySelector("a")?.href).toContain(
+    "learn.microsoft.com",
+  );
+  const lines = screen.getByTestId("count-OrderLines");
+  await userEvent.clear(lines);
+  await userEvent.type(lines, "500");
+  expect(screen.queryByTestId("long-formula")).toBeNull();
+  await userEvent.clear(lines);
+  await userEvent.type(lines, "2000");
+  await userEvent.selectOptions(screen.getByTestId("format"), "json");
+  expect(screen.queryByTestId("long-formula")).toBeNull();
+});

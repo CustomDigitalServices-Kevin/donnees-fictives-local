@@ -1,4 +1,4 @@
-import { toPowerApps } from "../core/export/powerapps";
+import { longFormula, toPowerApps } from "../core/export/powerapps";
 import { type Dialect, toSql } from "../core/export/sql";
 import { toCsv, toJson } from "../core/export/text";
 import { toXlsx } from "../core/export/xlsx";
@@ -145,6 +145,14 @@ export function Export({ dataset, baseName, choices, choose }: Props) {
       </div>
       {script !== null && (
         <p data-testid="size">{fill(t.size, { count: script.length.toLocaleString(language) })}</p>
+      )}
+      {format === "powerapps" && script && script.length > longFormula.characters && (
+        <p className="warning" role="status" data-testid="long-formula">
+          {t.longFormula}{" "}
+          <a href={longFormula.source} target="_blank" rel="noreferrer">
+            {t.longFormulaSource}
+          </a>
+        </p>
       )}
     </section>
   );

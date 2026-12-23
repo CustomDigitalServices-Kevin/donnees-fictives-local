@@ -59,4 +59,7 @@ export const en: Dictionary<typeof fr> = {
   download: "Download {name}",
   copyScript: "Copy the text",
   size: "{count} characters",
+  longFormula:
+    "Long formula. Microsoft reports that nearly all apps that are slow to open in Power Apps Studio have a formula of more than 256,000 characters. Reduce the number of rows, or spread the collections over several buttons.",
+  longFormulaSource: "Source: Microsoft Learn",
 };

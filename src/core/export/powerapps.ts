@@ -2,6 +2,13 @@ import type { Cell, ColumnType, Dataset, Table } from "../model";
 
 export type Separator = "," | ";";
 
+/** Microsoft links longer formulas to a slow start of Power Apps Studio, see docs/sources.md. */
+export const longFormula = {
+  characters: 256_000,
+  source:
+    "https://learn.microsoft.com/power-apps/maker/canvas-apps/working-with-large-apps#split-up-long-formulas",
+};
+
 const BATCH = 100;
 
 /** Formulas for a button's OnSelect: one collection per table. */

@@ -57,4 +57,7 @@ export const fr = {
   download: "Télécharger {name}",
   copyScript: "Copier le texte",
   size: "{count} caractères",
+  longFormula:
+    "Formule longue. Microsoft constate que les applications lentes à ouvrir dans Power Apps Studio ont presque toutes une formule de plus de 256 000 caractères. Réduisez le nombre de lignes, ou répartissez les collections entre plusieurs boutons.",
+  longFormulaSource: "Source : Microsoft Learn",
 };
