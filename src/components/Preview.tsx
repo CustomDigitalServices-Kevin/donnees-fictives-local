@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { checkLinks } from "../core/links";
 import type { Cell, Column, Dataset } from "../core/model";
 import { useLocale } from "../i18n/context";
@@ -6,9 +5,15 @@ import { fill } from "../ui/form";
 
 const SHOWN = 8;
 
-export function Preview({ dataset }: { dataset: Dataset }) {
+interface Props {
+  dataset: Dataset;
+  /** Id of the table shown: the first one when the domain does not have it. */
+  selected: string;
+  select: (id: string) => void;
+}
+
+export function Preview({ dataset, selected, select }: Props) {
   const { t, language } = useLocale();
-  const [selected, select] = useState("");
   const table = dataset.tables.find(({ id }) => id === selected) ?? dataset.tables[0];
   if (!table) return null;
   const { checked, orphans } = checkLinks(dataset);

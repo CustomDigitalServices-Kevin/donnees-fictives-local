@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { toPowerApps } from "../core/export/powerapps";
 import { type Dialect, toSql } from "../core/export/sql";
 import { toCsv, toJson } from "../core/export/text";
@@ -14,17 +13,29 @@ const formats = ["xlsx", "csv", "json", "sql", "powerapps"] as const;
 type Format = (typeof formats)[number];
 type Mark = "semicolon" | "comma";
 
+export interface ExportChoices {
+  format: Format;
+  dialect: Dialect;
+  /** Null until the user chooses: the mark then follows the language. */
+  mark: Mark | null;
+}
+
+interface Props {
+  dataset: Dataset;
+  baseName: string;
+  choices: ExportChoices;
+  choose: (change: Partial<ExportChoices>) => void;
+}
+
 interface File {
   name: string;
   save: (name: string) => void;
 }
 
-export function Export({ dataset, baseName }: { dataset: Dataset; baseName: string }) {
+export function Export({ dataset, baseName, choices, choose }: Props) {
   const { t, language } = useLocale();
-  const [format, setFormat] = useState<Format>("xlsx");
-  const [dialect, setDialect] = useState<Dialect>("sqlserver");
-  const [chosenMark, setMark] = useState<Mark | null>(null);
-  const mark = chosenMark ?? (language === "fr" ? "semicolon" : "comma");
+  const { format, dialect } = choices;
+  const mark = choices.mark ?? (language === "fr" ? "semicolon" : "comma");
 
   let script: string | null = null;
   if (format === "json") script = toJson(dataset);
@@ -75,7 +86,8 @@ export function Export({ dataset, baseName }: { dataset: Dataset; baseName: stri
             data-testid="format"
             value={format}
             onChange={(event) => {
-              setFormat(formats.find((item) => item === event.target.value) ?? "xlsx");
+              const next = formats.find((item) => item === event.target.value);
+              choose({ format: next ?? "xlsx" });
             }}
           >
             {formats.map((item) => (
@@ -94,7 +106,9 @@ export function Export({ dataset, baseName }: { dataset: Dataset; baseName: stri
               { value: "standard", label: t.dialects.standard },
             ]}
             testId="dialect"
-            change={setDialect}
+            change={(next) => {
+              choose({ dialect: next });
+            }}
           />
         )}
         {format === "powerapps" && (
@@ -106,7 +120,9 @@ export function Export({ dataset, baseName }: { dataset: Dataset; baseName: stri
               { value: "comma", label: t.separators.comma },
             ]}
             testId="separator"
-            change={setMark}
+            change={(next) => {
+              choose({ mark: next });
+            }}
           />
         )}
       </div>
