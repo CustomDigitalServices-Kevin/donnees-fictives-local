@@ -1,28 +1,36 @@
-import { useState } from "react";
-import { countCharacters } from "../core/count";
+import { useMemo, useState } from "react";
+import { Export } from "../components/Export";
+import { Preview } from "../components/Preview";
+import { Setup } from "../components/Setup";
+import { Tables } from "../components/Tables";
+import { generate } from "../core/generate";
 import { useLocale } from "../i18n/context";
-import { CopyButton } from "./CopyButton";
+import { type Form, initialForm, readForm } from "./form";
+import "./tool.css";
 
 export function Tool() {
-  const { t } = useLocale();
-  const [text, setText] = useState("");
-  const count = String(countCharacters(text));
+  const { language } = useLocale();
+  const [form, setForm] = useState(() => initialForm(language, new Date().getFullYear()));
+  function update(change: Partial<Form>) {
+    setForm((current) => ({ ...current, ...change }));
+  }
+  const { reading, dataset } = useMemo(() => {
+    const result = readForm(form, language);
+    return { reading: result, dataset: result.settings && generate(result.settings) };
+  }, [form, language]);
   return (
-    <section>
-      <label>
-        {t.input}
-        <textarea
-          data-testid="input"
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-          }}
-        />
-      </label>
-      <p>
-        {t.count} <output data-testid="count">{count}</output>
-      </p>
-      <CopyButton text={count} testId="copy" />
-    </section>
+    <>
+      <Setup form={form} reading={reading} update={update} />
+      <Tables form={form} reading={reading} update={update} />
+      {dataset && (
+        <>
+          <Preview dataset={dataset} />
+          <Export
+            dataset={dataset}
+            baseName={`${reading.domain.id}-${form.country}-${form.year.trim()}`}
+          />
+        </>
+      )}
+    </>
   );
 }

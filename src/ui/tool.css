@@ -1,0 +1,111 @@
+section > .fields {
+  align-items: start;
+}
+.choice {
+  display: grid;
+  gap: 0.35rem;
+}
+.choice-label,
+legend {
+  font-weight: 600;
+}
+.choice > div,
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tabs {
+  margin-block: 0.9rem;
+}
+.number {
+  display: grid;
+  gap: 0.35rem;
+}
+.draw {
+  display: grid;
+  gap: 0.5rem;
+}
+[aria-invalid="true"] {
+  border-color: #a34a00;
+  box-shadow: inset 0 0 0 1px #a34a00;
+}
+.field-error {
+  color: #743700;
+  font-weight: 500;
+}
+.tables {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+}
+.tables fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0.6rem 1rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+}
+.tables summary {
+  min-height: 2.75rem;
+  padding-block: 0.7rem;
+  margin-top: 0.4rem;
+  cursor: pointer;
+}
+.muted {
+  color: var(--muted);
+}
+.result {
+  border-top: 3px solid var(--accent);
+}
+/* Eight rows at most: a sticky header would only hide one of them. */
+thead th {
+  position: static;
+}
+@media (max-width: 40rem) {
+  section > .scroll {
+    max-height: none;
+    border: 0;
+  }
+  .cards,
+  .cards tbody,
+  .cards caption {
+    display: block;
+  }
+  .cards thead {
+    position: absolute;
+    display: block;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .cards tr {
+    display: block;
+    margin-bottom: 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 0.55rem;
+  }
+  .cards td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    min-width: 0;
+    max-width: none;
+    padding: 0.45rem 0.8rem;
+  }
+  .cards td:first-child {
+    border-top: 0;
+  }
+  .cards td > span {
+    min-width: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .cards td::before {
+    flex: none;
+    content: attr(data-label);
+    color: var(--muted);
+  }
+}

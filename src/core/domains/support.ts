@@ -1,0 +1,120 @@
+import { addDays, daysBetween } from "../date";
+import { column, type Context, type Domain } from "../model";
+import { person } from "../people";
+import { anyDay, say, series, share, words, read } from "./tools";
+
+const teams = words("Niveau 1=Tier 1|Niveau 1=Tier 1|Niveau 2=Tier 2|Applications=Applications");
+const subjects = words(
+  "Mot de passe oublié=Forgotten password|Imprimante hors ligne=Printer offline|Accès refusé au dossier=Folder access denied|Lenteur de l'application=Slow application|Erreur à l'enregistrement=Error when saving|Demande de matériel=Hardware request|Synchronisation bloquée=Sync stuck|Écran noir au démarrage=Black screen at startup",
+);
+const priorities = words("Basse=Low|Normale=Normal|Normale=Normal|Haute=High|Urgente=Urgent");
+const open = words("Nouveau=New|En cours=In progress|En attente=On hold");
+const closed = { fr: "Fermé", en: "Closed" };
+const agentSays = words(
+  "Nous prenons votre demande en charge.=We are looking into your request.|Pouvez-vous préciser l'heure de l'incident ?=Can you tell us when it happened?|Un correctif a été appliqué.=A fix has been applied.",
+);
+const userSays = words(
+  "Le problème est toujours présent.=The problem is still there.|Voici une capture d'écran.=Here is a screenshot.|Merci, cela fonctionne.=Thank you, it works.",
+);
+const authors = {
+  agent: { fr: "Support", en: "Support" },
+  user: { fr: "Demandeur", en: "Requester" },
+};
+
+function buildTickets(context: Context, count: number) {
+  const { random, rows, language } = context;
+  const dates = Array.from({ length: count }, () => anyDay(context)).sort();
+  return series(count, (number) => {
+    const openedOn = dates[number - 1] ?? "";
+    const isClosed = random.chance(0.8);
+    return {
+      TicketId: number,
+      AgentId: read(random.pick(rows("Agents")), "AgentId"),
+      RequesterEmail: person(context, number).Email,
+      Subject: say(context, subjects),
+      Priority: say(context, priorities),
+      TicketStatus: isClosed ? closed[language] : say(context, open),
+      OpenedOn: openedOn,
+      ClosedOn: isClosed ? addDays(openedOn, random.int(0, 12)) : null,
+    };
+  });
+}
+
+function buildMessages(context: Context, count: number) {
+  const { random, rows, language } = context;
+  const parents = share(random, rows("Tickets"), count);
+  let ticket: unknown;
+  let sentOn = "";
+  return series(count, (number) => {
+    const parent = parents[number - 1] ?? {};
+    // The requester writes first, then dates only move forward and stay before closing.
+    const first = parent.TicketId !== ticket;
+    if (first) sentOn = String(parent.OpenedOn);
+    ticket = parent.TicketId;
+    const last = parent.ClosedOn === null ? addDays(sentOn, 3) : String(parent.ClosedOn);
+    if (!first) sentOn = addDays(sentOn, random.int(0, Math.min(3, daysBetween(sentOn, last))));
+    const byAgent = !first && random.chance(0.5);
+    return {
+      MessageId: number,
+      TicketId: read(parent, "TicketId"),
+      SentOn: sentOn,
+      Author: authors[byAgent ? "agent" : "user"][language],
+      MessageText: first ? read(parent, "Subject") : say(context, byAgent ? agentSays : userSays),
+    };
+  });
+}
+
+export const support: Domain = {
+  id: "support",
+  name: { fr: "Support", en: "Support" },
+  tables: [
+    {
+      id: "Agents",
+      name: { fr: "Agents", en: "Agents" },
+      count: 12,
+      columns: [
+        column("AgentId", "AgentId", "integer", "primary"),
+        column("FirstName", "Prenom"),
+        column("LastName", "Nom"),
+        column("Email", "Email"),
+        column("Team", "Equipe"),
+      ],
+      build: (context, count) =>
+        series(count, (number) => ({
+          AgentId: number,
+          ...person(context, number),
+          Team: say(context, teams),
+        })),
+    },
+    {
+      id: "Tickets",
+      name: { fr: "Tickets", en: "Tickets" },
+      count: 400,
+      columns: [
+        column("TicketId", "TicketId", "integer", "primary"),
+        column("AgentId", "AgentId", "integer", "Agents"),
+        column("RequesterEmail", "EmailDemandeur"),
+        column("Subject", "Sujet"),
+        column("Priority", "Priorite"),
+        column("TicketStatus", "StatutTicket"),
+        column("OpenedOn", "DateOuverture", "date"),
+        column("ClosedOn", "DateFermeture", "date"),
+      ],
+      build: buildTickets,
+    },
+    {
+      id: "Messages",
+      name: { fr: "Messages", en: "Messages" },
+      count: 1200,
+      atLeast: "Tickets",
+      columns: [
+        column("MessageId", "MessageId", "integer", "primary"),
+        column("TicketId", "TicketId", "integer", "Tickets"),
+        column("SentOn", "DateEnvoi", "date"),
+        column("Author", "Auteur"),
+        column("MessageText", "TexteMessage"),
+      ],
+      build: buildMessages,
+    },
+  ],
+};
