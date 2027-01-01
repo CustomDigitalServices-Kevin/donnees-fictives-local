@@ -81,7 +81,8 @@ export function Export({ dataset, baseName, choices, choose }: Props) {
       {
         name: baseName + extension,
         save: (name) => {
-          downloadText(name, text);
+          // Without this mark, sqlcmd reads the file with the code page of the computer and breaks accents.
+          downloadText(name, (format === "sql" && dialect === "sqlserver" ? "\uFEFF" : "") + text);
         },
       },
     ];

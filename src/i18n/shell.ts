@@ -8,7 +8,7 @@ const fr = {
   internalError: "Une erreur interne a interrompu l'outil.",
   copy: "Copier",
   copied: "Copié",
-  copyFailed: "Copie refusée par le navigateur. Sélectionnez le texte et copiez-le.",
+  copyFailed: "Copie refusée par le navigateur. Téléchargez plutôt le fichier.",
 };
 
 const en: Dictionary<typeof fr> = {
@@ -19,7 +19,7 @@ const en: Dictionary<typeof fr> = {
   internalError: "An internal error stopped the tool.",
   copy: "Copy",
   copied: "Copied",
-  copyFailed: "The browser refused to copy. Select the text and copy it.",
+  copyFailed: "The browser refused to copy. Download the file instead.",
 };
 
 export const shell = { fr, en };

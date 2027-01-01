@@ -19,7 +19,8 @@ Le même numéro de tirage redonne toujours les mêmes données : pratique pour 
 - Rien n'est daté après le 31 décembre de la dernière année, sauf l'échéance d'une facture. Un employé n'est
   jamais absent deux fois le même jour.
 - La répartition réaliste ajoute des saisons, des jours de travail, 8 % de croissance par an et quelques
-  clients, produits ou fournisseurs importants. La répartition uniforme donne la même chance à tout.
+  clients, produits ou fournisseurs importants. La répartition uniforme donne la même chance à chaque
+  jour, client, produit et statut de commande.
 - Les téléphones viennent des plages réservées à la fiction par l'Arcep, l'Ofcom et la NANPA. Les adresses
   mail utilisent `example.com`. Les noms sont tirés au hasard : une ressemblance reste possible.
 
@@ -44,6 +45,7 @@ Seule la langue de l'interface est mémorisée.
 - Les CSV en français ont été ouverts dans un Excel français. Ceux en anglais n'ont pas été ouverts dans un
   Excel anglais.
 - Les taux de taxe sont des exemples, pas un conseil fiscal.
+- Avec `sqlcmd`, ajoutez `-f 65001` pour lire le fichier SQL en UTF-8 et garder les accents.
 - Les collections n'ont pas été collées dans Power Apps Studio, ni le SQL exécuté sur SQL Server ou PostgreSQL.
 
 ### Installation
@@ -68,7 +70,7 @@ The same draw number always gives the same data.
 - Nothing is dated after 31 December of the last year, except the due date of an invoice. An employee is never
   absent twice on the same day.
 - The realistic distribution adds seasons, working days, 8% growth a year and a few large customers, products or
-  suppliers. The even one gives everything the same chance.
+  suppliers. The even one gives every day, customer, product and order status the same chance.
 - Phone numbers come from the ranges that Arcep, Ofcom and NANPA reserve for fiction. Email addresses use
   `example.com`. Names are drawn at random, so a match with a real person remains possible.
 
@@ -92,6 +94,7 @@ language is stored.
   Excel workbook keeps them.
 - The French CSV files were opened in a French Excel. The English ones were not opened in an English Excel.
 - Tax rates are examples, not tax advice.
+- With `sqlcmd`, add `-f 65001` to read the SQL file as UTF-8 and keep the accents.
 - The collections were not pasted into Power Apps Studio, and the SQL was not run on SQL Server or PostgreSQL.
 
 ### Setup

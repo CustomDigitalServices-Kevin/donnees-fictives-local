@@ -1,6 +1,6 @@
 import { addDays, daysBetween } from "../date";
 import { column, type Context, type Domain } from "../model";
-import { calendar, lastDay, picker } from "../spread";
+import { calendar, lastDay, picker, workday } from "../spread";
 import { person } from "../people";
 import { say, series, share, text, words, read } from "./tools";
 
@@ -27,10 +27,11 @@ const authors = {
 };
 
 /** Closing date, or null: on the last evening, mostly recent tickets are still open. */
-function closing({ random, spread }: Context, openedOn: string, end: string, priority: number) {
+function closing(context: Context, openedOn: string, end: string, priority: number) {
+  const { random, spread } = context;
   if (spread === "even" && random.chance(0.2)) return null;
   const longest = spread === "even" ? 12 : (delays[priority] ?? 0);
-  const closedOn = addDays(openedOn, random.int(0, longest));
+  const closedOn = workday(context, addDays(openedOn, random.int(0, longest)), openedOn);
   return closedOn > end || (spread === "realistic" && random.chance(0.03)) ? null : closedOn;
 }
 

@@ -92,7 +92,10 @@ export const logistics: Domain = {
           const item = items[(number - 1) % items.length];
           if (!item) throw Error("No item");
           const [fr, en, category, light, heavy] = item;
-          const size = text(sizes, Math.floor((number - 1) / items.length), context.language);
+          const step = Math.floor((number - 1) / items.length) % sizes.length;
+          const size = text(sizes, step, context.language);
+          // Each size takes its third of the range: a large roll is heavier than a small one.
+          const third = (heavy - light) / sizes.length;
           return {
             ItemId: number,
             // Leading zeros on purpose: a classic trap when a file is opened in Excel.
@@ -103,7 +106,11 @@ export const logistics: Domain = {
               items.length * sizes.length,
             ),
             Category: categories[category][context.language],
-            WeightKg: context.random.int(light, heavy) / 100,
+            WeightKg:
+              context.random.int(
+                Math.ceil(light + third * step),
+                Math.floor(light + third * (step + 1)),
+              ) / 100,
           };
         }),
     },

@@ -1,4 +1,4 @@
-import { dayOfYear, daysBetween } from "./date";
+import { addDays, dayOfYear, daysBetween } from "./date";
 import type { Context } from "./model";
 import type { Random } from "./random";
 
@@ -59,8 +59,8 @@ export interface Season {
   weekend: number;
 }
 
-/** Each year brings 8% of the first year's volume more than the one before. */
-const GROWTH = 0.08;
+/** Each year brings 8% more than the one before. */
+const GROWTH = 1.08;
 
 export function firstDay({ year, years }: Context) {
   return dayOfYear(year - years + 1, 0);
@@ -75,6 +75,13 @@ function isWeekend(iso: string) {
   return new Date(iso).getUTCDay() % 6 === 0;
 }
 
+/** The Friday before when a realistic day falls on a weekend, unless that is before the earliest day. */
+export function workday({ spread }: Context, day: string, earliest: string) {
+  if (spread === "even" || !isWeekend(day)) return day;
+  const friday = addDays(day, new Date(day).getUTCDay() === 6 ? -1 : -2);
+  return friday < earliest ? day : friday;
+}
+
 /** Days of the period, drawn with the season or all alike. */
 export function calendar(context: Context, { months, weekend }: Season): () => string {
   const { random, spread, year, years } = context;
@@ -83,7 +90,8 @@ export function calendar(context: Context, { months, weekend }: Season): () => s
   if (spread === "even") return () => dayOfYear(start, random.int(0, count - 1));
   const weights = Array.from({ length: count }, (_, index) => {
     const day = dayOfYear(start, index);
-    const growth = 1 + GROWTH * (Number(day.slice(0, 4)) - start);
+    let growth = 1;
+    for (let past = start; past < Number(day.slice(0, 4)); past += 1) growth *= GROWTH;
     return (months[Number(day.slice(5, 7)) - 1] ?? 0) * growth * (isWeekend(day) ? weekend : 1);
   });
   const next = weighted(random, weights);

@@ -5,22 +5,13 @@ import { toJson } from "./export/text";
 import { checkCounts, domains, generate, limits, type Settings } from "./generate";
 import { checkLinks } from "./links";
 import { type Cell, countries, type Dataset } from "./model";
+import { base, count, type Line, rows, text } from "../test/data";
 import { Random } from "./random";
-type Line = Record<string, Cell>;
-function rows(dataset: Dataset, id: string): Line[] {
-  const table = dataset.tables.find((item) => item.id === id);
-  if (!table) throw Error("No table " + id);
-  return table.rows.map((row) =>
-    Object.fromEntries(table.columns.map(({ name }, index) => [name, row[index] ?? null])),
-  );
-}
 const by = (list: Line[], key: string) => new Map(list.map((row) => [row[key], row]));
 const cents = (value: Cell | undefined) => Math.round(Number(value) * 100);
-const text = (value: Cell | undefined) => String(value);
 type Period = Record<"first" | "last", string>;
 /** Number of broken rules: faster than one assertion per cell. */
 type Check = (dataset: Dataset, period: Period) => number;
-const count = (list: Line[], broken: (row: Line) => boolean) => list.filter(broken).length;
 const checks: Record<string, Check> = {
   commerce: (data) => {
     const totals = new Map<unknown, number>();
@@ -34,8 +25,11 @@ const checks: Record<string, Check> = {
   },
   hr: (data, { first }) => {
     const busy = new Set<string>();
+    const starts = new Map<string, number>();
     let wrong = count(rows(data, "Employees"), (row) => text(row.HireDate) >= first);
     for (const leave of rows(data, "Leaves")) {
+      const year = `${text(leave.EmployeeId)}/${text(leave.StartDate).slice(0, 4)}`;
+      starts.set(year, (starts.get(year) ?? 0) + 1);
       for (let day = 0; day < Number(leave.CalendarDays); day += 1) {
         const key = `${text(leave.EmployeeId)}/${addDays(text(leave.StartDate), day)}`;
         if (busy.has(key)) wrong += 1;
@@ -44,7 +38,7 @@ const checks: Record<string, Check> = {
       const end = addDays(text(leave.StartDate), Number(leave.CalendarDays) - 1);
       if (end !== leave.EndDate) wrong += 1;
     }
-    return wrong;
+    return wrong + [...starts.values()].filter((value) => value > 12).length;
   },
   finance: (data, { last }) => {
     const invoices = by(rows(data, "Invoices"), "InvoiceId");
@@ -161,23 +155,6 @@ test("any settings the page accepts give coherent data", () => {
   }
 });
 
-const base = (id: string, change: Partial<Settings> = {}): Settings => {
-  const domain = domains.find((item) => item.id === id);
-  if (!domain) throw Error("No domain " + id);
-  return {
-    domain,
-    country: "FR",
-    language: "en",
-    year: 2026,
-    years: 1,
-    spread: "realistic",
-    seed: 1,
-    counts: {},
-    hidden: new Set(),
-    ...change,
-  };
-};
-
 describe("impossible or extreme calendars", () => {
   test("one employee can take 12 leaves a year, not 300", () => {
     const counts = { Departments: 1, Employees: 1, Leaves: 300 };
@@ -211,51 +188,6 @@ describe("impossible or extreme calendars", () => {
   });
 });
 
-describe("realistic data", () => {
-  const big = { Customers: 100, Orders: 20_000, OrderLines: 20_000 };
-  const shares = (list: Line[], key: string) => {
-    const totals = new Map<unknown, number>();
-    for (const row of list) totals.set(row[key], (totals.get(row[key]) ?? 0) + 1);
-    return [...totals.values()].sort((a, b) => b - a).map((value) => value / list.length);
-  };
-  const top20 = (values: number[]) => values.slice(0, 20).reduce((sum, value) => sum + value, 0);
-
-  test("a few customers matter most, unless the draw is even", () => {
-    const realistic = rows(generate(base("commerce", { counts: big })), "Orders");
-    expect(top20(shares(realistic, "CustomerId"))).toBeGreaterThan(0.5);
-    const even = rows(generate(base("commerce", { counts: big, spread: "even" })), "Orders");
-    expect(top20(shares(even, "CustomerId"))).toBeLessThan(0.25);
-  });
-
-  test("December sells more than August, and sales grow each year", () => {
-    const orders = rows(generate(base("commerce", { counts: big, years: 3 })), "Orders");
-    const month = (value: string) =>
-      orders.filter((row) => text(row.OrderDate).slice(5, 7) === value).length;
-    expect(month("12")).toBeGreaterThan(month("08") * 1.8);
-    const year = (value: string) =>
-      orders.filter((row) => text(row.OrderDate).startsWith(value)).length;
-    expect(year("2025") / year("2024")).toBeCloseTo(1.08, 1);
-    expect(year("2026")).toBeGreaterThan(year("2025"));
-  });
-
-  test("old orders have arrived and recent ones are on their way", () => {
-    const orders = rows(generate(base("commerce", { counts: big })), "Orders");
-    const open = orders.filter((row) => ["Processing", "Shipped"].includes(text(row.OrderStatus)));
-    expect(open.length).toBeGreaterThan(50);
-    expect(open.every((row) => text(row.OrderDate) > "2026-12-20")).toBe(true);
-  });
-
-  test("offices, courses and leaves rest at weekends", () => {
-    const weekend = (day: Cell | undefined) => new Date(text(day)).getUTCDay() % 6 === 0;
-    const sessions = rows(generate(base("training", { counts: { Sessions: 2000 } })), "Sessions");
-    expect(count(sessions, (row) => weekend(row.StartDate) || weekend(row.EndDate))).toBe(0);
-    const people = rows(generate(base("training")), "Registrations");
-    expect(count(people, (row) => row.RegistrationStatus === "Registered")).toBe(0);
-    const starts = rows(generate(base("hr", { counts: { Leaves: 400 } })), "Leaves");
-    expect(count(starts, (row) => weekend(row.StartDate))).toBe(0);
-  });
-});
-
 // A published draw number must keep its data: change these only with a new major version.
 test("a draw number gives the same data in every version", () => {
   const print = (settings: Settings) =>
@@ -276,19 +208,19 @@ test("a draw number gives the same data in every version", () => {
         "70b6a3781d352714",
       ],
       "finance": [
-        "8f86bd197310b0aa",
+        "8b5fc865da997373",
         "31c1958abbe8cefb",
       ],
       "hr": [
-        "34ca15ae214d2546",
-        "87e782c342f2fc77",
+        "4e3f0aabacfc3dc1",
+        "bdb93ffbaacbb64e",
       ],
       "logistics": [
-        "cfcb8cb493cf1322",
-        "48716ee115f9729d",
+        "c625f3075abed7b0",
+        "8bf31cba94c7cf45",
       ],
       "support": [
-        "51d50771d7b1cc54",
+        "c46edf1b4def069b",
         "b89e74c252c12f66",
       ],
       "training": [

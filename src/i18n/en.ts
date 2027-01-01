@@ -20,7 +20,7 @@ export const en: Dictionary<typeof fr> = {
   spreadHints: {
     realistic:
       "Seasons, working days, 8% growth a year, a few large customers or suppliers, and statuses that follow the dates.",
-    even: "Every day, customer and status is equally likely.",
+    even: "Every day, customer, product and order status is equally likely.",
   },
   yearError: "Enter a year between {min} and {max}.",
   seed: "Draw number",
@@ -37,8 +37,7 @@ export const en: Dictionary<typeof fr> = {
     range: "Enter a whole number between 1 and {max}.",
     atLeast: "Each row of {other} needs at least one row here.",
     atMost: "There cannot be more rows than in {other}.",
-    perYear:
-      "At most {max} rows with these settings: 12 a year for each row of {other}. Beyond that, leaves would overlap.",
+    perYear: "At most {max} rows with these settings: 12 a year for each row of {other}.",
   },
   preview: "Check the preview",
   previewTable: "Table shown",

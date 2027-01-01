@@ -1,6 +1,6 @@
 import { addDays, byDay, dayOfYear, daysBetween } from "../date";
 import { column, type Context, type Country, type Domain, type Row } from "../model";
-import { calendar, lastDay, picker } from "../spread";
+import { calendar, lastDay, picker, workday } from "../spread";
 import { company, currency, person, place } from "../people";
 import { cents, groupBy, money, say, series, words, read } from "./tools";
 
@@ -62,7 +62,9 @@ function buildPayments(context: Context, count: number) {
   const settled = toPay(context, count, end).map((invoice) => {
     const date = String(read(invoice, "InvoiceDate"));
     const age = daysBetween(date, end);
-    return { invoice, day: addDays(date, random.int(Math.min(1, age), Math.min(45, age))) };
+    const earliest = addDays(date, Math.min(1, age));
+    const day = addDays(date, random.int(Math.min(1, age), Math.min(45, age)));
+    return { invoice, day: workday(context, day, earliest) };
   });
   return settled
     .sort((first, second) => byDay(first.day, second.day))

@@ -18,7 +18,7 @@ export const fr = {
   spreadHints: {
     realistic:
       "Des saisons, des jours de travail, 8 % de croissance par an, quelques clients ou fournisseurs importants et des statuts qui suivent les dates.",
-    even: "Chaque jour, chaque client et chaque statut a la même chance de sortir.",
+    even: "Chaque jour, chaque client, chaque produit et chaque statut de commande a la même chance de sortir.",
   },
   yearError: "Entrez une année entre {min} et {max}.",
   seed: "Numéro de tirage",
@@ -35,8 +35,7 @@ export const fr = {
     range: "Entrez un nombre entier entre 1 et {max}.",
     atLeast: "Il faut au moins une ligne pour chaque ligne de {other}.",
     atMost: "Il ne peut pas y avoir plus de lignes que dans {other}.",
-    perYear:
-      "{max} lignes au plus avec ces réglages : 12 par an pour chaque ligne de {other}. Au-delà, des absences se chevaucheraient.",
+    perYear: "{max} lignes au plus avec ces réglages : 12 par an pour chaque ligne de {other}.",
   },
   preview: "Vérifiez l'aperçu",
   previewTable: "Table affichée",
