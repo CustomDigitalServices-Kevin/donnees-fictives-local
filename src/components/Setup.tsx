@@ -3,6 +3,7 @@ import { countries } from "../core/model";
 import { profiles } from "../core/people";
 import { useLocale } from "../i18n/context";
 import { fill, type Form, type Reading } from "../ui/form";
+import { Choice } from "./Choice";
 import { NumberField } from "./NumberField";
 
 interface Props {
@@ -66,6 +67,16 @@ export function Setup({ form, reading, update }: Props) {
             update({ year });
           }}
         />
+        <NumberField
+          label={t.years}
+          value={form.years}
+          testId="years"
+          hint={t.yearsHint}
+          error={reading.yearsOk ? undefined : fill(t.yearsError, { max: limits.years })}
+          change={(years) => {
+            update({ years });
+          }}
+        />
         <div className="draw">
           <NumberField
             label={t.seed}
@@ -91,7 +102,20 @@ export function Setup({ form, reading, update }: Props) {
             {t.shuffle}
           </button>
         </div>
+        <Choice
+          label={t.spread}
+          value={form.spread}
+          options={[
+            { value: "realistic", label: t.spreads.realistic },
+            { value: "even", label: t.spreads.even },
+          ]}
+          testId="spread"
+          change={(spread) => {
+            update({ spread });
+          }}
+        />
       </div>
+      <p>{t.spreadHints[form.spread]}</p>
       <p>{t.languageHint}</p>
     </section>
   );

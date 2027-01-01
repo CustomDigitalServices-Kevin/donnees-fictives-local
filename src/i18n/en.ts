@@ -11,7 +11,17 @@ export const en: Dictionary<typeof fr> = {
   setup: "Choose the data",
   domain: "Domain",
   country: "Country",
-  year: "Year of the data",
+  year: "Last year",
+  years: "Number of years",
+  yearsHint: "With several years, you can compare them.",
+  yearsError: "Enter a whole number between 1 and {max}.",
+  spread: "Distribution",
+  spreads: { realistic: "Realistic", even: "Even" },
+  spreadHints: {
+    realistic:
+      "Seasons, working days, 8% growth a year, a few large customers or suppliers, and statuses that follow the dates.",
+    even: "Every day, customer and status is equally likely.",
+  },
   yearError: "Enter a year between {min} and {max}.",
   seed: "Draw number",
   seedHint: "The same number gives the same data again.",
@@ -27,6 +37,8 @@ export const en: Dictionary<typeof fr> = {
     range: "Enter a whole number between 1 and {max}.",
     atLeast: "Each row of {other} needs at least one row here.",
     atMost: "There cannot be more rows than in {other}.",
+    perYear:
+      "At most {max} rows with these settings: 12 a year for each row of {other}. Beyond that, leaves would overlap.",
   },
   preview: "Check the preview",
   previewTable: "Table shown",
@@ -45,8 +57,8 @@ export const en: Dictionary<typeof fr> = {
     powerapps: "Power Apps collections",
   },
   formatHints: {
-    xlsx: "One workbook, one sheet per table.",
-    csv: "One file per table, in UTF-8, with commas and decimal points.",
+    xlsx: "One workbook, one sheet per table. Each sheet is an Excel table that Power Apps and Power Automate can read.",
+    csv: "One file per table, or all of them in a zip file. In UTF-8, with commas and decimal points.",
     json: "A single file, one list per table.",
     sql: "Creates the tables with their keys, then inserts the rows.",
     powerapps:

@@ -51,7 +51,9 @@ export function Tables({ form, reading, update }: Props) {
     const other =
       problem.code === "range" ? null : domain.tables.find(({ id }) => id === problem.other);
     return fill(t.problems[problem.code], {
-      max: limits.rowsPerTable.toLocaleString(language),
+      max: (problem.code === "perYear" ? problem.max : limits.rowsPerTable).toLocaleString(
+        language,
+      ),
       other: other?.name[language] ?? "",
     });
   }

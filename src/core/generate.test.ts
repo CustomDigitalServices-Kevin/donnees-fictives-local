@@ -12,6 +12,8 @@ const base: Settings = {
   country: "FR",
   language: "en",
   year: 2025,
+  years: 1,
+  spread: "realistic",
   seed: 1,
   counts: {},
   hidden: new Set(),
@@ -262,14 +264,14 @@ describe("settings", () => {
 
   test("explains impossible volumes", () => {
     const counts = { Customers: 0, Orders: 500, OrderLines: 499 };
-    expect(checkCounts(commerce, counts)).toEqual([
+    expect(checkCounts(commerce, counts, 1)).toEqual([
       { table: "Customers", code: "range" },
       { table: "OrderLines", code: "atLeast", other: "Orders" },
     ]);
-    expect(checkCounts(domain("finance"), { Invoices: 10, Payments: 11 })).toEqual([
+    expect(checkCounts(domain("finance"), { Invoices: 10, Payments: 11 }, 1)).toEqual([
       { table: "Payments", code: "atMost", other: "Invoices" },
     ]);
-    expect(checkCounts(commerce, { Customers: 20_001 })).toHaveLength(1);
+    expect(checkCounts(commerce, { Customers: 20_001 }, 1)).toHaveLength(1);
     expect(() => generate({ ...base, counts })).toThrow("Customers: range");
   });
 });

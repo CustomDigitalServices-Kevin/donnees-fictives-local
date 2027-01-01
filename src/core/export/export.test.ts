@@ -7,6 +7,7 @@ import { toPowerApps } from "./powerapps";
 import { toSql } from "./sql";
 import { toCsv, toJson } from "./text";
 import { toXlsx } from "./xlsx";
+import { editZip, toZip } from "./zip";
 
 const tricky: Dataset = {
   language: "fr",
@@ -73,10 +74,38 @@ test("writes typed Excel cells, one sheet per table", () => {
   expect(sheet?.B3).toBeUndefined();
 });
 
+test("zips files that any reader opens, and refuses a missing part", () => {
+  const zip = toZip(
+    new Map([
+      ["Clients.csv", "Prénom;Zoé"],
+      ["Pays.csv", "Pays"],
+    ]),
+  );
+  // Node gives a view on a larger buffer: copy it.
+  const content = new Uint8Array(zip).buffer;
+  const seen: string[] = [];
+  editZip(content, (read) => {
+    seen.push(read("Clients.csv"), read("Pays.csv"));
+    return new Map();
+  });
+  expect(seen).toEqual(["Prénom;Zoé", "Pays"]);
+  expect(() => editZip(content, (read) => new Map([["a", read("Absent.csv")]]))).toThrow(
+    "Missing part Absent.csv",
+  );
+});
+
 test("codes with leading zeros stay texts in the workbook", () => {
   const domain = domains.find(({ id }) => id === "logistics");
   if (!domain) throw Error("No domain");
-  const settings = { domain, year: 2025, seed: 1, counts: {}, hidden: new Set<string>() };
+  const settings = {
+    domain,
+    year: 2025,
+    years: 1,
+    spread: "realistic" as const,
+    seed: 1,
+    counts: {},
+    hidden: new Set<string>(),
+  };
   const book = XLSX.read(toXlsx(generate({ ...settings, country: "FR", language: "fr" })), {
     type: "array",
   });
@@ -93,6 +122,8 @@ test("writes the bench files", () => {
         language,
         country: language === "fr" ? "FR" : "GB",
         year: 2025,
+        years: 1,
+        spread: "realistic",
         seed: 1,
         counts: {},
         hidden: new Set(),

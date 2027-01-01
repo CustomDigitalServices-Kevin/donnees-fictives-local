@@ -1,4 +1,3 @@
-import { dayOfYear } from "../date";
 import type { Cell, Context, Language, Row, Text } from "../model";
 import type { Random } from "../random";
 
@@ -26,10 +25,6 @@ export function text(list: readonly Text[], index: number, language: Language) {
 export function numbered(name: string, number: number, different: number) {
   const round = Math.ceil(number / different);
   return round > 1 ? `${name} ${String(round)}` : name;
-}
-
-export function anyDay({ random, year }: Context, last = 364) {
-  return dayOfYear(year, random.int(0, last));
 }
 
 /** Two decimals, computed in cents to avoid drifting sums. */

@@ -1,7 +1,7 @@
 # Contrôle des exports
 
-Contrôle du 23 décembre 2026, sur les six domaines, en français (France) et en anglais (Royaume-Uni), aux
-volumes proposés par défaut, tirage 1, année 2025.
+Contrôle du 1er janvier 2027, sur les six domaines, en français (France) et en anglais (Royaume-Uni), aux
+volumes proposés par défaut, tirage 1, année 2025, répartition réaliste. Chaque feuille Excel contient bien son tableau.
 
 | Export                             | Moteur                                                    | Résultat                          |
 | ---------------------------------- | --------------------------------------------------------- | --------------------------------- |
@@ -9,6 +9,10 @@ volumes proposés par défaut, tirage 1, année 2025.
 | Collections Power Apps, `;` et `,` | Interpréteur Power Fx 1.8.1 de Microsoft                  | 90 500 cellules, 0 écart          |
 | SQL standard                       | SQLite de Node.js, clés étrangères actives                | Tout s'insère, aucune clé cassée  |
 | SQL Server                         | Analyseur T-SQL de Microsoft (ScriptDom, SQL Server 2022) | 12 scripts sans erreur de syntaxe |
+
+Les CSV en français ont aussi été ouverts dans Excel 16 avec les réglages régionaux français : montants et dates
+deviennent des nombres, les téléphones restent des textes, les zéros de tête des codes article sont perdus. Ce
+contrôle a porté sur la première ligne de chaque table.
 
 La référence de comparaison est l'export JSON du même tirage.
 

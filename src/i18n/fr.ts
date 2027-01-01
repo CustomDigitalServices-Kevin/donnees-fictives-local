@@ -9,7 +9,17 @@ export const fr = {
   setup: "Choisissez les données",
   domain: "Domaine",
   country: "Pays",
-  year: "Année des données",
+  year: "Dernière année",
+  years: "Nombre d'années",
+  yearsHint: "Plusieurs années permettent de les comparer.",
+  yearsError: "Entrez un nombre entier entre 1 et {max}.",
+  spread: "Répartition",
+  spreads: { realistic: "Réaliste", even: "Uniforme" },
+  spreadHints: {
+    realistic:
+      "Des saisons, des jours de travail, 8 % de croissance par an, quelques clients ou fournisseurs importants et des statuts qui suivent les dates.",
+    even: "Chaque jour, chaque client et chaque statut a la même chance de sortir.",
+  },
   yearError: "Entrez une année entre {min} et {max}.",
   seed: "Numéro de tirage",
   seedHint: "Le même numéro redonne les mêmes données.",
@@ -25,6 +35,8 @@ export const fr = {
     range: "Entrez un nombre entier entre 1 et {max}.",
     atLeast: "Il faut au moins une ligne pour chaque ligne de {other}.",
     atMost: "Il ne peut pas y avoir plus de lignes que dans {other}.",
+    perYear:
+      "{max} lignes au plus avec ces réglages : 12 par an pour chaque ligne de {other}. Au-delà, des absences se chevaucheraient.",
   },
   preview: "Vérifiez l'aperçu",
   previewTable: "Table affichée",
@@ -43,8 +55,8 @@ export const fr = {
     powerapps: "Collections Power Apps",
   },
   formatHints: {
-    xlsx: "Un classeur, une feuille par table.",
-    csv: "Un fichier par table, en UTF-8, avec point-virgule et virgule décimale.",
+    xlsx: "Un classeur, une feuille par table. Chaque feuille est un tableau Excel, lisible par Power Apps et Power Automate.",
+    csv: "Un fichier par table, ou tous dans un fichier zip. En UTF-8, avec point-virgule et virgule décimale.",
     json: "Un seul fichier, une liste par table.",
     sql: "Création des tables avec leurs clés, puis insertion des lignes.",
     powerapps:

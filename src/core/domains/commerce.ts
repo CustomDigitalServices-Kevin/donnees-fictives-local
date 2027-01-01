@@ -1,18 +1,8 @@
-import { column, type Context, type Domain, type Row } from "../model";
+import { column, type Context, type Domain } from "../model";
+import { daysBetween } from "../date";
+import { calendar, lastDay, picker } from "../spread";
 import { company, currency, person, phone, place, profiles } from "../people";
-import {
-  anyDay,
-  cents,
-  groupBy,
-  money,
-  numbered,
-  say,
-  series,
-  share,
-  text,
-  words,
-  read,
-} from "./tools";
+import { cents, groupBy, money, numbered, series, share, text, words, read } from "./tools";
 
 const categories = {
   office: { fr: "Bureau", en: "Office" },
@@ -41,15 +31,51 @@ const products: readonly [string, string, keyof typeof categories, number, numbe
   ["Tapis de souris", "Mouse pad", "accessories", 5, 25],
 ];
 const ranges = words("Essentiel=Basic|Confort=Comfort|Pro=Pro|Compact=Compact|Plus=Plus");
-const statuses = words(
-  "Livrée=Delivered|Expédiée=Shipped|En préparation=Processing|Annulée=Cancelled",
-);
+const [delivered, shipped, processing, cancelled] = [
+  { fr: "Livrée", en: "Delivered" },
+  { fr: "Expédiée", en: "Shipped" },
+  { fr: "En préparation", en: "Processing" },
+  { fr: "Annulée", en: "Cancelled" },
+];
+
+/** A quiet summer and a strong end of year; the shop also sells at weekends, a little less. */
+const season = {
+  months: [90, 80, 90, 95, 100, 95, 80, 65, 105, 110, 145, 155],
+  weekend: 0.6,
+};
+
+/** On the last evening, old orders have arrived and only recent ones are on their way. */
+function status({ random, spread }: Context, age: number) {
+  if (spread === "even") return random.pick([delivered, shipped, processing, cancelled]);
+  if (random.chance(0.06)) return cancelled;
+  if (age < random.int(1, 4)) return processing;
+  return age < random.int(5, 10) ? shipped : delivered;
+}
+
+function buildOrders(context: Context, count: number) {
+  const day = calendar(context, season);
+  const customer = picker(context, context.rows("Customers"), "strong");
+  const end = lastDay(context);
+  const dates = Array.from({ length: count }, day).sort();
+  return series(count, (number) => {
+    const date = dates[number - 1] ?? "";
+    return {
+      OrderId: number,
+      CustomerId: read(customer(), "CustomerId"),
+      OrderDate: date,
+      OrderStatus: status(context, daysBetween(date, end))[context.language],
+      Currency: currency(context),
+      TotalAmount: 0,
+    };
+  });
+}
 
 function buildLines(context: Context, count: number) {
   const { random, rows } = context;
   const parents = share(random, rows("Orders"), count);
+  const next = picker(context, rows("Products"), "medium");
   return series(count, (number) => {
-    const product = random.pick(rows("Products"));
+    const product = next();
     const quantity = random.int(1, 8);
     const price = Number(product.UnitPrice);
     return {
@@ -73,9 +99,6 @@ function finish({ rows }: Context) {
     order.TotalAmount = total / 100;
   }
 }
-
-const byDate = (first: Row, second: Row) =>
-  String(first.OrderDate).localeCompare(String(second.OrderDate));
 
 export const commerce: Domain = {
   id: "commerce",
@@ -147,16 +170,7 @@ export const commerce: Domain = {
         column("Currency", "Devise"),
         column("TotalAmount", "MontantTotal", "decimal"),
       ],
-      build: (context, count) =>
-        series(count, () => ({
-          CustomerId: read(context.random.pick(context.rows("Customers")), "CustomerId"),
-          OrderDate: anyDay(context),
-          OrderStatus: say(context, statuses),
-          Currency: currency(context),
-          TotalAmount: 0,
-        }))
-          .sort(byDate)
-          .map((row, index) => ({ OrderId: index + 1, ...row })),
+      build: buildOrders,
     },
     {
       id: "OrderLines",

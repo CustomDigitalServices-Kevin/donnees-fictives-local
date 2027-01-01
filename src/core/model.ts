@@ -1,4 +1,5 @@
 import type { Random } from "./random";
+import type { Spread } from "./spread";
 
 export type Language = "fr" | "en";
 export type Text = Readonly<Record<Language, string>>;
@@ -23,7 +24,11 @@ export interface Context {
   random: Random;
   country: Country;
   language: Language;
+  /** Last year of the data. */
   year: number;
+  /** Number of years, the last one included. */
+  years: number;
+  spread: Spread;
   /** Rows of a table generated earlier. */
   rows: (table: string) => Row[];
 }
@@ -36,6 +41,8 @@ export interface TableSpec {
   atMost?: string;
   /** This table cannot have fewer rows than that one. */
   atLeast?: string;
+  /** This table cannot have more than "max" rows a year for each row of that one. */
+  perYear?: { table: string; max: number };
   columns: readonly ColumnSpec[];
   build: (context: Context, count: number) => Row[];
 }

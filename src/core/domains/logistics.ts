@@ -1,6 +1,7 @@
 import { column, type Context, type Domain } from "../model";
+import { calendar, picker } from "../spread";
 import { place } from "../people";
-import { anyDay, numbered, series, text, words, read } from "./tools";
+import { numbered, series, text, words, read } from "./tools";
 
 /** French, English, category, then lowest and highest weight in hundredths of a kilogram. */
 const items = [
@@ -23,14 +24,19 @@ const categories = {
 };
 const directions = { in: { fr: "Entrée", en: "In" }, out: { fr: "Sortie", en: "Out" } };
 
+/** Goods move on working days, more and more before the end of the year. */
+const season = { months: [80, 85, 95, 95, 100, 95, 80, 65, 110, 125, 150, 120], weekend: 0.1 };
+
 /** Movements follow the calendar, and a stock never goes below zero. */
 function buildMovements(context: Context, count: number) {
   const { random, rows, language } = context;
   const stock = new Map<string, number>();
-  const dates = Array.from({ length: count }, () => anyDay(context)).sort();
+  const dates = Array.from({ length: count }, calendar(context, season)).sort();
+  const site = picker(context, rows("Warehouses"), "light");
+  const moved = picker(context, rows("Items"), "medium");
   return series(count, (number) => {
-    const warehouse = read(random.pick(rows("Warehouses")), "WarehouseId");
-    const item = read(random.pick(rows("Items")), "ItemId");
+    const warehouse = read(site(), "WarehouseId");
+    const item = read(moved(), "ItemId");
     const place = `${String(warehouse)}/${String(item)}`;
     const available = stock.get(place) ?? 0;
     const isOut = available > 0 && random.chance(0.55);

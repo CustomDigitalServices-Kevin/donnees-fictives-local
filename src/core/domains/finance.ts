@@ -1,7 +1,8 @@
-import { addDays, dayOfYear } from "../date";
-import { column, type Context, type Country, type Domain } from "../model";
+import { addDays, byDay, dayOfYear, daysBetween } from "../date";
+import { column, type Context, type Country, type Domain, type Row } from "../model";
+import { calendar, lastDay, picker } from "../spread";
 import { company, currency, person, place } from "../people";
-import { anyDay, cents, groupBy, money, say, series, words, read } from "./tools";
+import { cents, groupBy, money, say, series, words, read } from "./tools";
 
 const purposes = words(
   "Fournitures=Supplies|Énergie=Energy|Logiciels=Software|Transport=Transport|Entretien=Maintenance|Conseil=Consulting",
@@ -14,15 +15,20 @@ const open = { fr: "À payer", en: "Open" };
 /** Example rates for training data, not tax advice. */
 const taxRates: Record<Country, number> = { FR: 20, GB: 20, US: 0, CA: 5 };
 
+/** More invoices at the end of each quarter, almost none at weekends. */
+const season = { months: [85, 90, 125, 90, 90, 125, 80, 60, 125, 95, 100, 150], weekend: 0.05 };
+
 function buildInvoices(context: Context, count: number) {
   const { random, rows, country } = context;
+  const supplier = picker(context, rows("Suppliers"), "strong");
+  const dates = Array.from({ length: count }, calendar(context, season)).sort();
   return series(count, (number) => {
-    const date = anyDay(context);
+    const date = dates[number - 1] ?? "";
     const net = cents(money(random, 40, 6000));
     const tax = Math.round((net * taxRates[country]) / 100);
     return {
       InvoiceId: number,
-      SupplierId: read(random.pick(rows("Suppliers")), "SupplierId"),
+      SupplierId: read(supplier(), "SupplierId"),
       InvoiceDate: date,
       DueDate: addDays(date, 30),
       Purpose: say(context, purposes),
@@ -36,20 +42,37 @@ function buildInvoices(context: Context, count: number) {
   });
 }
 
-/** Each payment settles one whole invoice, and no invoice is paid twice. */
+/** The oldest invoices are paid first, apart from a few that stay overdue. */
+function toPay({ random, rows, spread }: Context, count: number, end: string): Row[] {
+  const invoices = rows("Invoices").map((invoice) => {
+    const age = daysBetween(String(read(invoice, "InvoiceDate")), end);
+    const waiting = random.int(0, 60) + (random.chance(0.05) ? 2000 : 0);
+    return { invoice, order: spread === "even" ? random.next() : waiting - age };
+  });
+  return invoices
+    .sort((first, second) => first.order - second.order)
+    .slice(0, count)
+    .map(({ invoice }) => invoice);
+}
+
+/** Each payment settles one whole invoice before the last evening, and no invoice is paid twice. */
 function buildPayments(context: Context, count: number) {
-  const { random, rows } = context;
-  const pool = [...rows("Invoices")];
-  return series(count, (number) => {
-    const [invoice] = pool.splice(random.int(0, pool.length - 1), 1);
-    return {
-      PaymentId: number,
+  const { random } = context;
+  const end = lastDay(context);
+  const settled = toPay(context, count, end).map((invoice) => {
+    const date = String(read(invoice, "InvoiceDate"));
+    const age = daysBetween(date, end);
+    return { invoice, day: addDays(date, random.int(Math.min(1, age), Math.min(45, age))) };
+  });
+  return settled
+    .sort((first, second) => byDay(first.day, second.day))
+    .map(({ invoice, day }, index) => ({
+      PaymentId: index + 1,
       InvoiceId: read(invoice, "InvoiceId"),
-      PaymentDate: addDays(String(read(invoice, "InvoiceDate")), random.int(1, 45)),
+      PaymentDate: day,
       Amount: read(invoice, "GrossAmount"),
       PaymentMethod: say(context, methods),
-    };
-  });
+    }));
 }
 
 function finish({ rows, year, language }: Context) {

@@ -1,13 +1,18 @@
 import { addDays, daysBetween } from "../date";
 import { column, type Context, type Domain } from "../model";
+import { calendar, lastDay, picker } from "../spread";
 import { person } from "../people";
-import { anyDay, say, series, share, words, read } from "./tools";
+import { say, series, share, text, words, read } from "./tools";
 
 const teams = words("Niveau 1=Tier 1|Niveau 1=Tier 1|Niveau 2=Tier 2|Applications=Applications");
 const subjects = words(
   "Mot de passe oublié=Forgotten password|Imprimante hors ligne=Printer offline|Accès refusé au dossier=Folder access denied|Lenteur de l'application=Slow application|Erreur à l'enregistrement=Error when saving|Demande de matériel=Hardware request|Synchronisation bloquée=Sync stuck|Écran noir au démarrage=Black screen at startup",
 );
 const priorities = words("Basse=Low|Normale=Normal|Normale=Normal|Haute=High|Urgente=Urgent");
+/** Longest time to close a ticket, in days, for each priority above. */
+const delays = [20, 12, 12, 5, 2];
+/** Tickets follow the return from holidays and office hours. */
+const season = { months: [130, 105, 100, 95, 90, 90, 65, 60, 140, 110, 100, 75], weekend: 0.08 };
 const open = words("Nouveau=New|En cours=In progress|En attente=On hold");
 const closed = { fr: "Fermé", en: "Closed" };
 const agentSays = words(
@@ -21,21 +26,32 @@ const authors = {
   user: { fr: "Demandeur", en: "Requester" },
 };
 
+/** Closing date, or null: on the last evening, mostly recent tickets are still open. */
+function closing({ random, spread }: Context, openedOn: string, end: string, priority: number) {
+  if (spread === "even" && random.chance(0.2)) return null;
+  const longest = spread === "even" ? 12 : (delays[priority] ?? 0);
+  const closedOn = addDays(openedOn, random.int(0, longest));
+  return closedOn > end || (spread === "realistic" && random.chance(0.03)) ? null : closedOn;
+}
+
 function buildTickets(context: Context, count: number) {
   const { random, rows, language } = context;
-  const dates = Array.from({ length: count }, () => anyDay(context)).sort();
+  const dates = Array.from({ length: count }, calendar(context, season)).sort();
+  const subject = picker(context, subjects, "medium");
+  const end = lastDay(context);
   return series(count, (number) => {
     const openedOn = dates[number - 1] ?? "";
-    const isClosed = random.chance(0.8);
+    const priority = random.int(0, priorities.length - 1);
+    const closedOn = closing(context, openedOn, end, priority);
     return {
       TicketId: number,
       AgentId: read(random.pick(rows("Agents")), "AgentId"),
       RequesterEmail: person(context, number).Email,
-      Subject: say(context, subjects),
-      Priority: say(context, priorities),
-      TicketStatus: isClosed ? closed[language] : say(context, open),
+      Subject: subject()[language],
+      Priority: text(priorities, priority, language),
+      TicketStatus: closedOn ? closed[language] : say(context, open),
       OpenedOn: openedOn,
-      ClosedOn: isClosed ? addDays(openedOn, random.int(0, 12)) : null,
+      ClosedOn: closedOn,
     };
   });
 }
@@ -43,15 +59,16 @@ function buildTickets(context: Context, count: number) {
 function buildMessages(context: Context, count: number) {
   const { random, rows, language } = context;
   const parents = share(random, rows("Tickets"), count);
+  const end = lastDay(context);
   let ticket: unknown;
   let sentOn = "";
   return series(count, (number) => {
     const parent = parents[number - 1] ?? {};
-    // The requester writes first, then dates only move forward and stay before closing.
+    // The requester writes first, then dates only move forward and stop at the closing or on the last evening.
     const first = parent.TicketId !== ticket;
     if (first) sentOn = String(parent.OpenedOn);
     ticket = parent.TicketId;
-    const last = parent.ClosedOn === null ? addDays(sentOn, 3) : String(parent.ClosedOn);
+    const last = parent.ClosedOn === null ? end : String(parent.ClosedOn);
     if (!first) sentOn = addDays(sentOn, random.int(0, Math.min(3, daysBetween(sentOn, last))));
     const byAgent = !first && random.chance(0.5);
     return {

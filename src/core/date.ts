@@ -12,6 +12,12 @@ export function daysBetween(start: string, end: string) {
   return Math.round((Date.parse(end) - Date.parse(start)) / DAY);
 }
 
+/** Sort YYYY-MM-DD texts. */
+export function byDay(first: string, second: string) {
+  if (first === second) return 0;
+  return first < second ? -1 : 1;
+}
+
 export function dayOfYear(year: number, index: number) {
   return toIso(Date.UTC(year, 0, 1 + index));
 }

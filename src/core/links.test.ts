@@ -6,7 +6,15 @@ import type { Dataset } from "./model";
 test("counts the links and finds the broken ones", () => {
   const domain = domains[0];
   if (!domain) throw Error("No domain");
-  const settings = { domain, year: 2025, seed: 1, counts: {}, hidden: new Set<string>() };
+  const settings = {
+    domain,
+    year: 2025,
+    years: 1,
+    spread: "realistic" as const,
+    seed: 1,
+    counts: {},
+    hidden: new Set<string>(),
+  };
   // 500 orders to customers, 2,000 lines to orders and to products.
   expect(checkLinks(generate({ ...settings, country: "FR", language: "fr" }))).toEqual({
     checked: 4500,

@@ -15,16 +15,26 @@ import type {
   TableSpec,
 } from "./model";
 import { Random } from "./random";
+import type { Spread } from "./spread";
 
 export const domains: readonly Domain[] = [commerce, hr, finance, support, logistics, training];
 
-export const limits = { rowsPerTable: 20_000, minYear: 1950, maxYear: 2100, maxSeed: 999_999 };
+export const limits = {
+  rowsPerTable: 20_000,
+  minYear: 1950,
+  maxYear: 2100,
+  years: 5,
+  maxSeed: 999_999,
+};
 
 export interface Settings {
   domain: Domain;
   country: Country;
   language: Language;
+  /** Last year of the data. */
   year: number;
+  years: number;
+  spread: Spread;
   seed: number;
   /** Rows by table id; the domain's own numbers are used for the others. */
   counts: Readonly<Record<string, number>>;
@@ -33,13 +43,15 @@ export interface Settings {
 }
 
 export type CountProblem =
-  { table: string; code: "range" } | { table: string; code: "atLeast" | "atMost"; other: string };
+  | { table: string; code: "range" }
+  | { table: string; code: "atLeast" | "atMost"; other: string }
+  | { table: string; code: "perYear"; other: string; max: number };
 
 export function countOf(table: TableSpec, counts: Settings["counts"]) {
   return counts[table.id] ?? table.count;
 }
 
-export function checkCounts(domain: Domain, counts: Settings["counts"]) {
+export function checkCounts(domain: Domain, counts: Settings["counts"], years: number) {
   const problems: CountProblem[] = [];
   const rows = (id: string) => {
     const other = domain.tables.find((table) => table.id === id);
@@ -53,6 +65,11 @@ export function checkCounts(domain: Domain, counts: Settings["counts"]) {
       problems.push({ table: table.id, code: "atLeast", other: table.atLeast });
     } else if (table.atMost && count > rows(table.atMost)) {
       problems.push({ table: table.id, code: "atMost", other: table.atMost });
+    } else if (table.perYear) {
+      const max = rows(table.perYear.table) * table.perYear.max * years;
+      if (count > max) {
+        problems.push({ table: table.id, code: "perYear", other: table.perYear.table, max });
+      }
     }
   }
   return problems;
@@ -74,7 +91,7 @@ function describe(domain: Domain, spec: ColumnSpec, language: Language): Column 
 
 export function generate(settings: Settings): Dataset {
   const { domain, language, hidden, counts } = settings;
-  const problem = checkCounts(domain, counts)[0];
+  const problem = checkCounts(domain, counts, settings.years)[0];
   if (problem) throw Error(`${problem.table}: ${problem.code}`);
   const built = new Map<string, Row[]>();
   const context = {
@@ -82,6 +99,8 @@ export function generate(settings: Settings): Dataset {
     country: settings.country,
     language,
     year: settings.year,
+    years: settings.years,
+    spread: settings.spread,
     rows: (id: string) => built.get(id) ?? [],
   };
   for (const table of domain.tables) {

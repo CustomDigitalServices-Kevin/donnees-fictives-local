@@ -27,6 +27,7 @@ for (const language of ["fr", "en"] as const) {
       return found ? XLSX.utils.sheet_to_json(found).length : 0;
     });
     expect(sizes).toEqual([100, 40, 500, 2000]);
+    expect(content.includes("xl/tables/table4.xml")).toBe(true);
     await page.getByTestId("show-Orders").click();
     await accessible(page);
     await fits(page);
@@ -60,6 +61,31 @@ test("shows the six domains and exports every other format", async ({ page }) =>
   await page.getByTestId("format").selectOption("sql");
   await page.getByTestId("dialect-standard").click();
   expect((await download(page)).content.toString()).toContain('CREATE TABLE "Formations"');
+});
+
+test("compares years, zips the CSV files and reads grouped numbers", async ({ page }) => {
+  await openApp(page, "en");
+  await page.getByTestId("year").fill("2026");
+  await page.getByTestId("years").fill("3");
+  await page.getByTestId("count-Customers").fill("1,200");
+  await page.getByTestId("show-Customers").click();
+  await expect(page.getByTestId("preview")).toContainText("1,200");
+  await page.getByTestId("format").selectOption("csv");
+  const { name, content } = await download(page);
+  expect(name).toBe("commerce-GB-2024-2026.zip");
+  for (const table of ["Customers", "Products", "Orders", "OrderLines"]) {
+    expect(content.includes(table + ".csv")).toBe(true);
+  }
+  const orders = (await download(page, 3)).content.toString();
+  for (const year of ["2024", "2025", "2026"]) expect(orders).toContain(`,${year}-`);
+  await page.getByTestId("spread-even").click();
+  expect((await download(page, 3)).content.toString()).not.toBe(orders);
+  await page.getByTestId("years").fill("6");
+  await expect(page.locator("#years-note")).toContainText("between 1 and 5");
+  await page.getByTestId("years").fill("1");
+  await page.getByTestId("domain").selectOption("hr");
+  await page.getByTestId("count-Leaves").fill("2000");
+  await expect(page.locator("#count-Leaves-note")).toContainText("1,440");
 });
 
 test("hides a column, explains problems and stays usable at 320 px", async ({ page }) => {

@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx";
 import { daysBetween } from "../date";
 import type { Cell, ColumnType, Dataset } from "../model";
+import { addTables } from "./tables";
 
 const headers: Record<ColumnType, number> = {
   integer: 10,
@@ -21,18 +22,19 @@ function cell(value: Cell, type: ColumnType): XLSX.CellObject | null {
   return typeof value === "boolean" ? { t: "b", v: value } : { t: "s", v: value };
 }
 
-/** One sheet per table. */
-export function toXlsx({ tables }: Dataset) {
+/** One sheet per table, formatted as an Excel table of the same name. */
+export function toXlsx(dataset: Dataset) {
   const book = XLSX.utils.book_new();
-  for (const { name, columns, rows } of tables) {
+  for (const { name, columns, rows } of dataset.tables) {
     const sheet = XLSX.utils.aoa_to_sheet([
       columns.map((column) => column.name),
       ...rows.map((row) => row.map((value, index) => cell(value, columns[index]?.type ?? "text"))),
     ]);
     sheet["!cols"] = columns.map(({ name: title, type }) => ({
-      wch: Math.max(headers[type], title.length + 2),
+      wch: Math.max(headers[type], title.length + 4),
     }));
     XLSX.utils.book_append_sheet(book, sheet, name);
   }
-  return XLSX.write(book, { type: "array", bookType: "xlsx", compression: true }) as ArrayBuffer;
+  const workbook = XLSX.write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+  return addTables(workbook, dataset);
 }

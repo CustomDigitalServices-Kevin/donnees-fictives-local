@@ -1,13 +1,56 @@
-import { addDays } from "../date";
+import { addDays, byDay } from "../date";
 import { column, type Context, type Domain } from "../model";
+import { calendar, firstDay, lastDay, picker } from "../spread";
 import { person, place } from "../people";
-import { anyDay, groupBy, money, say, series, words, text, read } from "./tools";
+import { groupBy, money, say, series, words, text, read } from "./tools";
 
 const courses = words(
   "Excel, les bases=Excel basics|Excel, tableaux croisés=Excel pivot tables|Power BI, premiers rapports=First Power BI reports|Power Apps, première application=First Power Apps app|Power Automate, premiers flux=First Power Automate flows|Gestion de projet=Project management|Prise de parole=Public speaking|Sécurité au travail=Workplace safety|Anglais professionnel=Business English|Accueil des nouveaux=Onboarding",
 );
 const present = { fr: "Présence confirmée", en: "Attended" };
-const others = words("Inscription=Registered|Absence=No show|Annulation=Cancelled");
+/** Every session is over on the last evening: realistic data leaves nobody just registered. */
+const others = {
+  realistic: words("Absence=No show|Annulation=Cancelled"),
+  even: words("Inscription=Registered|Absence=No show|Annulation=Cancelled"),
+};
+
+/** Few sessions in the summer, none at weekends. */
+const season = { months: [85, 100, 115, 95, 100, 110, 30, 5, 110, 130, 130, 50], weekend: 0 };
+
+/** A session ends inside the period and, when the data is realistic, before the weekend. */
+function sessionDates(context: Context, day: () => string, days: number) {
+  const [first, last] = [firstDay(context), lastDay(context)];
+  const fits = (start: string) => {
+    const end = addDays(start, days - 1);
+    const weekday = new Date(start).getUTCDay();
+    const inWeek = weekday > 0 && weekday + days - 1 <= 5;
+    return end <= last && (inWeek || context.spread === "even");
+  };
+  let start = day();
+  while (!fits(start)) start = start > first ? addDays(start, -1) : day();
+  return { start, end: addDays(start, days - 1) };
+}
+
+function buildSessions(context: Context, count: number) {
+  const day = calendar(context, season);
+  const next = picker(context, context.rows("Courses"), "medium");
+  const sessions = Array.from({ length: count }, () => {
+    const course = next();
+    return { course, ...sessionDates(context, day, Number(course.DurationDays)) };
+  }).sort((first, second) => byDay(first.start, second.start));
+  return sessions.map(({ course, start, end }, index) => {
+    const { FirstName, LastName } = person(context, index + 1);
+    return {
+      SessionId: index + 1,
+      CourseId: read(course, "CourseId"),
+      StartDate: start,
+      EndDate: end,
+      City: place(context).City,
+      Trainer: `${FirstName} ${LastName}`,
+      Seats: 0,
+    };
+  });
+}
 
 function buildRegistrations(context: Context, count: number) {
   const { random, rows, language } = context;
@@ -17,7 +60,7 @@ function buildRegistrations(context: Context, count: number) {
       RegistrationId: number,
       SessionId: read(random.pick(rows("Sessions")), "SessionId"),
       ...person(context, number),
-      RegistrationStatus: attended ? present[language] : say(context, others),
+      RegistrationStatus: attended ? present[language] : say(context, others[context.spread]),
       Score: attended ? random.int(8, 20) : null,
     };
   });
@@ -71,21 +114,7 @@ export const training: Domain = {
         column("Trainer", "Formateur"),
         column("Seats", "Places", "integer"),
       ],
-      build: (context, count) =>
-        series(count, (number) => {
-          const course = context.random.pick(context.rows("Courses"));
-          const start = anyDay(context, 355);
-          const { FirstName, LastName } = person(context, number);
-          return {
-            SessionId: number,
-            CourseId: read(course, "CourseId"),
-            StartDate: start,
-            EndDate: addDays(start, Number(course.DurationDays) - 1),
-            City: place(context).City,
-            Trainer: `${FirstName} ${LastName}`,
-            Seats: 0,
-          };
-        }),
+      build: buildSessions,
     },
     {
       id: "Registrations",

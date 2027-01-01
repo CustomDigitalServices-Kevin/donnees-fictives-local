@@ -13,7 +13,12 @@ try {
     $book = $excel.Workbooks.Open($file.FullName, 0, $true)
     $cells = 0; $wrong = 0
     foreach ($table in $json.PSObject.Properties) {
-      $values = $book.Worksheets.Item($table.Name).UsedRange.Value2
+      $sheet = $book.Worksheets.Item($table.Name)
+      # Excel drops a table it cannot read without a word: check that it is there and covers everything.
+      $lists = $sheet.ListObjects
+      if ($lists.Count -ne 1 -or $lists.Item(1).Name -cne $table.Name -or
+        $lists.Item(1).Range.Address() -ne $sheet.UsedRange.Address()) { $wrong++ }
+      $values = $sheet.UsedRange.Value2
       if ($values.GetLength(0) -ne $table.Value.Count + 1) { $wrong++ }
       $names = @($table.Value[0].PSObject.Properties.Name)
       $r = 2
