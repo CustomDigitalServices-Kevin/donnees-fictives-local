@@ -46,6 +46,7 @@ Seule la langue de l'interface est mémorisée.
   Excel anglais.
 - Les taux de taxe sont des exemples, pas un conseil fiscal.
 - Avec `sqlcmd`, ajoutez `-f 65001` pour lire le fichier SQL en UTF-8 et garder les accents.
+- Le classeur a été relu dans Excel, pas connecté à Power Apps ni à Power Automate.
 - Les collections n'ont pas été collées dans Power Apps Studio, ni le SQL exécuté sur SQL Server ou PostgreSQL.
 
 ### Installation
@@ -95,6 +96,7 @@ language is stored.
 - The French CSV files were opened in a French Excel. The English ones were not opened in an English Excel.
 - Tax rates are examples, not tax advice.
 - With `sqlcmd`, add `-f 65001` to read the SQL file as UTF-8 and keep the accents.
+- The workbook was read back in Excel, not connected to Power Apps or Power Automate.
 - The collections were not pasted into Power Apps Studio, and the SQL was not run on SQL Server or PostgreSQL.
 
 ### Setup
